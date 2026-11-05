@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
+import 'auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -54,8 +56,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () {},
+            tooltip: 'Sign Out',
+            icon: const Icon(Icons.logout, color: FolioTheme.onSurfaceVariant),
+            onPressed: () async {
+              await SupabaseService.signOut();
+              if (context.mounted) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginScreen()),
+                  (route) => false,
+                );
+              }
+            },
           ),
         ],
       ),
@@ -67,36 +79,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // User Header
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: FolioTheme.primary,
-                    child: const Text(
-                      'H',
-                      style: TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Hugo Vance',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: FolioTheme.onSurface,
+              child: Builder(
+                builder: (context) {
+                  final user = SupabaseService.currentUser;
+                  final displayName = user?.userMetadata?['full_name'] as String? ??
+                      user?.userMetadata?['name'] as String? ??
+                      user?.email?.split('@').first ??
+                      'Hugo Vance';
+                  final email = user?.email ?? 'hugo@bibliophile.me';
+                  final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'H';
+
+                  return Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 32,
+                        backgroundColor: FolioTheme.primary,
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Literary Explorer • 24 books in 2024',
-                        style: TextStyle(fontSize: 12, color: FolioTheme.onSurfaceVariant),
+                      const SizedBox(width: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: FolioTheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            email,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: FolioTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: 16),

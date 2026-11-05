@@ -47,9 +47,10 @@ class SupabaseService {
   }
 
   static Future<bool> signInWithGoogle() async {
+    final redirectUrl = kIsWeb ? Uri.base.origin : 'io.supabase.folio://login-callback';
     return await client.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: kIsWeb ? null : 'io.supabase.folio://login-callback',
+      redirectTo: redirectUrl,
     );
   }
 

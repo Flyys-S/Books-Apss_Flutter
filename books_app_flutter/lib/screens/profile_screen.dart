@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/set_password_sheet.dart';
 import 'auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -55,6 +56,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Set / Update Password',
+            icon: const Icon(Icons.key, color: FolioTheme.onSurfaceVariant),
+            onPressed: () {
+              final email = SupabaseService.currentUser?.email ?? '';
+              if (email.isNotEmpty) {
+                SetPasswordSheet.show(
+                  context,
+                  email: email,
+                  onCompleted: () => setState(() {}),
+                );
+              }
+            },
+          ),
           IconButton(
             tooltip: 'Sign Out',
             icon: const Icon(Icons.logout, color: FolioTheme.onSurfaceVariant),

@@ -57,6 +57,12 @@ class SupabaseService {
     await client.auth.signOut();
   }
 
+  static Future<UserResponse> setAccountPassword(String password) async {
+    return await client.auth.updateUser(
+      UserAttributes(password: password),
+    );
+  }
+
   static Future<Map<String, dynamic>?> getCurrentProfile() async {
     final user = currentUser;
     if (user == null) return null;
@@ -70,3 +76,4 @@ class SupabaseService {
     return response;
   }
 }
+

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'services/supabase_service.dart';
@@ -19,9 +20,20 @@ class FolioApp extends StatelessWidget {
       title: 'Folio - Soft Notion Book App',
       debugShowCheckedModeBanner: false,
       theme: FolioTheme.lightTheme,
-      home: SupabaseService.isAuthenticated
-          ? const MainShell()
-          : const LoginScreen(),
+      home: StreamBuilder<AuthState>(
+        stream: SupabaseService.authStateChanges,
+        builder: (context, snapshot) {
+          final session = snapshot.hasData
+              ? snapshot.data?.session
+              : SupabaseService.client.auth.currentSession;
+
+          if (session != null) {
+            return const MainShell();
+          } else {
+            return const LoginScreen();
+          }
+        },
+      ),
     );
   }
 }

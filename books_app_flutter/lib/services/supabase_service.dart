@@ -14,6 +14,14 @@ class SupabaseService {
 
   static Stream<AuthState> get authStateChanges => client.auth.onAuthStateChange;
 
+  static bool get hasSetPassword {
+    final user = currentUser;
+    if (user == null) return false;
+    final isEmailProvider = user.appMetadata['provider'] == 'email';
+    if (isEmailProvider) return true;
+    return user.userMetadata?['has_password'] == true;
+  }
+
   static Future<void> initialize() async {
     await Supabase.initialize(
       url: supabaseUrl,
@@ -60,7 +68,10 @@ class SupabaseService {
 
   static Future<UserResponse> setAccountPassword(String password) async {
     return await client.auth.updateUser(
-      UserAttributes(password: password),
+      UserAttributes(
+        password: password,
+        data: {'has_password': true},
+      ),
     );
   }
 

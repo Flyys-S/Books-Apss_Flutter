@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'screens/auth/create_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'services/supabase_service.dart';
@@ -28,6 +29,9 @@ class FolioApp extends StatelessWidget {
               : SupabaseService.client.auth.currentSession;
 
           if (session != null) {
+            if (!SupabaseService.hasSetPassword) {
+              return const CreatePasswordScreen();
+            }
             return const MainShell();
           } else {
             return const LoginScreen();

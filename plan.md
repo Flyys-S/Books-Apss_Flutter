@@ -128,8 +128,13 @@ flowchart LR
 - [x] **Spotify Lyrics-Style Reader**: [reader_screen.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/screens/reader_screen.dart) (Ambient dark green atmosphere, synchronized line spotlighting, auto-play pacing, bookmark/marginalia saving to local storage).
 - [x] **Reader Profile & Marginalia**: [profile_screen.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/screens/profile_screen.dart) (Reading streak metrics, saved quotes manager).
 
-### Phase 2: Supabase Backend & EPUB Parsing (Next)
-- [ ] Supabase Auth (`supabase_flutter`) & database tables migration.
-- [ ] Supabase Storage buckets for EPUB files and covers.
-- [ ] Real EPUB file parser (`epubx`) & sync progress to PostgreSQL.
+### Phase 2: Supabase Account System & Auth (Completed)
+- [x] **Supabase Service**: [supabase_service.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/services/supabase_service.dart) connected to project `Books-Apps` (`kfjyqnqpqcxxmjfgircu`).
+- [x] **Log In Screen**: [login_screen.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/screens/auth/login_screen.dart) with Google OAuth and Email/Password options matching Stitch design.
+- [x] **Sign Up Screen**: [signup_screen.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/screens/auth/signup_screen.dart) for registering reader name, email, and password.
+- [x] **Android Deep Link Integration**: configured `io.supabase.folio://login-callback` in `AndroidManifest.xml` for Google OAuth redirection.
+- [x] **Database Schema**: [20261105000000_auth_and_profiles.sql](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/supabase/migrations/20261105000000_auth_and_profiles.sql) with auto-profile creation trigger and RLS policies.
+- [x] **Profile Screen Integration**: dynamic user data display and sign-out action in [profile_screen.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/screens/profile_screen.dart).
+
+### Phase 3: Books Catalog & EPUB Parsing (Next)
 

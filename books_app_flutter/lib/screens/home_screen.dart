@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
+import '../models/highlight.dart';
+import '../models/user_profile.dart';
+import '../repositories/repository_locator.dart';
 import '../theme/app_theme.dart';
 import 'book_detail_screen.dart';
 import 'reader_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final Book currentBook;
   final Function(Book) onBookSelected;
 
@@ -15,7 +18,53 @@ class HomeScreen extends StatelessWidget {
   });
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<Book> _curatedBooks = [];
+  Highlight? _recentSnippet;
+  UserProfile? _profile;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      final booksFuture = RepositoryLocator.books.getCuratedBooks();
+      final highlightsFuture = RepositoryLocator.highlights.getHighlights();
+      final profileFuture = RepositoryLocator.profile.getProfile();
+
+      final results = await Future.wait([booksFuture, highlightsFuture, profileFuture]);
+
+      if (mounted) {
+        setState(() {
+          _curatedBooks = results[0] as List<Book>;
+          final highlights = results[1] as List<Highlight>;
+          _recentSnippet = highlights.isNotEmpty ? highlights.first : null;
+          _profile = results[2] as UserProfile?;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _curatedBooks = MockBooks.curatedList;
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final displayName = _profile?.displayName ?? 'Hugo';
+    final streak = _profile?.currentStreak ?? 14;
+
     return Scaffold(
       backgroundColor: FolioTheme.surface,
       appBar: AppBar(
@@ -33,7 +82,10 @@ class HomeScreen extends StatelessWidget {
             child: CircleAvatar(
               radius: 16,
               backgroundColor: FolioTheme.primary,
-              child: const Icon(Icons.person, color: Colors.white, size: 18),
+              child: Text(
+                displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
+                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
         ],
@@ -52,9 +104,9 @@ class HomeScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Good evening, Hugo',
-                        style: TextStyle(
+                      Text(
+                        'Good evening, $displayName',
+                        style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                           color: FolioTheme.primary,
@@ -115,7 +167,7 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         // Spine book cover
                         GestureDetector(
-                          onTap: () => onBookSelected(currentBook),
+                          onTap: () => widget.onBookSelected(widget.currentBook),
                           child: Container(
                             width: 80,
                             height: 120,
@@ -135,7 +187,7 @@ class HomeScreen extends StatelessWidget {
                                 children: [
                                   Positioned.fill(
                                     child: Image.network(
-                                      currentBook.coverUrl,
+                                      widget.currentBook.coverUrl,
                                       fit: BoxFit.cover,
                                     ),
                                   ),
@@ -174,7 +226,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                currentBook.title,
+                                widget.currentBook.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -184,7 +236,7 @@ class HomeScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                currentBook.author,
+                                widget.currentBook.author,
                                 style: const TextStyle(
                                   fontSize: 13,
                                   color: FolioTheme.onSurfaceVariant,
@@ -195,14 +247,14 @@ class HomeScreen extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    '${(currentBook.progress * 100).toInt()}% completed',
+                                    '${(widget.currentBook.progress * 100).toInt()}% completed',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: FolioTheme.onSurfaceVariant,
                                     ),
                                   ),
                                   Text(
-                                    'p. ${currentBook.currentPage} of ${currentBook.totalPages}',
+                                    'p. ${widget.currentBook.currentPage} of ${widget.currentBook.totalPages}',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: FolioTheme.onSurfaceVariant,
@@ -212,7 +264,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                               LinearProgressIndicator(
-                                value: currentBook.progress,
+                                value: widget.currentBook.progress,
                                 minHeight: 4,
                                 backgroundColor: FolioTheme.surfaceContainerHighest,
                                 valueColor:
@@ -245,9 +297,9 @@ class HomeScreen extends StatelessWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => ReaderScreen(book: currentBook),
+                              builder: (context) => ReaderScreen(book: widget.currentBook),
                             ),
-                          );
+                          ).then((_) => _loadData());
                         },
                       ),
                     ),
@@ -291,13 +343,13 @@ class HomeScreen extends StatelessWidget {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
-                            children: const [
+                            children: [
                               Text(
-                                '14',
-                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                                '$streak',
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                               ),
-                              SizedBox(width: 4),
-                              Text(
+                              const SizedBox(width: 4),
+                              const Text(
                                 'days streak',
                                 style: TextStyle(fontSize: 11, color: FolioTheme.onSurfaceVariant),
                               ),
@@ -373,7 +425,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'See all',
+                    'Curated',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -386,16 +438,18 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             SizedBox(
               height: 230,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                scrollDirection: Axis.horizontal,
-                itemCount: MockBooks.curatedList.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 14),
-                itemBuilder: (context, index) {
-                  final book = MockBooks.curatedList[index];
-                  return _buildBookCard(context, book);
-                },
-              ),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                  : ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _curatedBooks.length,
+                      separatorBuilder: (context, index) => const SizedBox(width: 14),
+                      itemBuilder: (context, index) {
+                        final book = _curatedBooks[index];
+                        return _buildBookCard(context, book);
+                      },
+                    ),
             ),
             const SizedBox(height: 20),
 
@@ -407,9 +461,9 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
+                    children: const [
                       Row(
-                        children: const [
+                        children: [
                           Icon(Icons.format_quote, size: 18, color: FolioTheme.primary),
                           SizedBox(width: 4),
                           Text(
@@ -422,8 +476,8 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const Text(
-                        'Today, 08:42 AM',
+                      Text(
+                        'Recent highlight',
                         style: TextStyle(fontSize: 11, color: FolioTheme.onSurfaceVariant),
                       ),
                     ],
@@ -439,20 +493,24 @@ class HomeScreen extends StatelessWidget {
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
+                      children: [
                         Text(
-                          '“It was one of those midsummer Sundays when everyone sits in the garden, and you feel that nothing could ever hurt you in this light.”',
-                          style: TextStyle(
+                          _recentSnippet != null
+                              ? '“${_recentSnippet!.selectedText}”'
+                              : '“It was one of those midsummer Sundays when everyone sits in the garden, and you feel that nothing could ever hurt you in this light.”',
+                          style: const TextStyle(
                             fontSize: 15,
                             height: 1.5,
                             fontStyle: FontStyle.italic,
                             color: FolioTheme.onSurface,
                           ),
                         ),
-                        SizedBox(height: 12),
+                        const SizedBox(height: 12),
                         Text(
-                          'Kazuo Ishiguro • Page 142',
-                          style: TextStyle(fontSize: 12, color: FolioTheme.onSurfaceVariant),
+                          _recentSnippet != null
+                              ? '${_recentSnippet!.author} • Page ${_recentSnippet!.pageNumber}'
+                              : 'Kazuo Ishiguro • Page 142',
+                          style: const TextStyle(fontSize: 12, color: FolioTheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -472,7 +530,7 @@ class HomeScreen extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => BookDetailScreen(book: book)),
-        );
+        ).then((_) => _loadData());
       },
       child: SizedBox(
         width: 120,

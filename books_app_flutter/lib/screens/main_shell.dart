@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
+import '../repositories/repository_locator.dart';
 import '../theme/app_theme.dart';
 import '../widgets/mini_player_bar.dart';
 import 'home_screen.dart';
@@ -19,6 +20,27 @@ class _MainShellState extends State<MainShell> {
   Book _activeBook = MockBooks.primaryBook;
   bool _isPlaying = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentlyReading();
+  }
+
+  Future<void> _loadCurrentlyReading() async {
+    final progress = await RepositoryLocator.reading.getCurrentlyReading();
+    if (progress != null) {
+      final book = await RepositoryLocator.books.getBookById(progress.bookId);
+      if (book != null && mounted) {
+        setState(() {
+          _activeBook = book.copyWith(
+            currentPage: progress.currentPage,
+            currentChapter: progress.currentChapter,
+          );
+        });
+      }
+    }
+  }
+
   void _onBookSelected(Book book) {
     setState(() {
       _activeBook = book;
@@ -33,7 +55,7 @@ class _MainShellState extends State<MainShell> {
         builder: (context) => ReaderScreen(book: book),
       ),
     ).then((_) {
-      setState(() {});
+      _loadCurrentlyReading();
     });
   }
 

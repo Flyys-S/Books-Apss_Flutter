@@ -1,15 +1,60 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
+import '../repositories/repository_locator.dart';
 import '../theme/app_theme.dart';
 import 'reader_screen.dart';
 
-class BookDetailScreen extends StatelessWidget {
+class BookDetailScreen extends StatefulWidget {
   final Book book;
 
   const BookDetailScreen({super.key, required this.book});
 
   @override
+  State<BookDetailScreen> createState() => _BookDetailScreenState();
+}
+
+class _BookDetailScreenState extends State<BookDetailScreen> {
+  bool _isSaved = false;
+  String _readingStatus = 'none';
+
+  @override
+  void initState() {
+    super.initState();
+    _checkStatus();
+  }
+
+  Future<void> _checkStatus() async {
+    final library = await RepositoryLocator.reading.getUserLibrary();
+    final match = library.where((p) => p.bookId == widget.book.id).toList();
+    if (match.isNotEmpty && mounted) {
+      setState(() {
+        _isSaved = true;
+        _readingStatus = match.first.status;
+      });
+    }
+  }
+
+  Future<void> _toggleBookmark() async {
+    final newStatus = _isSaved ? 'none' : 'want_to_read';
+    setState(() => _isSaved = !_isSaved);
+    await RepositoryLocator.reading.setReadingStatus(
+      bookId: widget.book.id,
+      status: newStatus,
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isSaved ? 'Added to your shelf' : 'Removed from shelf'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final book = widget.book;
+
     return Scaffold(
       backgroundColor: FolioTheme.surface,
       appBar: AppBar(
@@ -20,8 +65,9 @@ class BookDetailScreen extends StatelessWidget {
             onPressed: () {},
           ),
           IconButton(
-            icon: const Icon(Icons.bookmark_border),
-            onPressed: () {},
+            icon: Icon(_isSaved ? Icons.bookmark : Icons.bookmark_border),
+            color: _isSaved ? FolioTheme.secondary : null,
+            onPressed: _toggleBookmark,
           ),
         ],
       ),
@@ -124,17 +170,25 @@ class BookDetailScreen extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.play_arrow),
-                label: const Text(
-                  'Continue Reading (Lyrics Mode)',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                label: Text(
+                  _readingStatus == 'reading'
+                      ? 'Continue Reading (Lyrics Mode)'
+                      : 'Start Reading (Lyrics Mode)',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ReaderScreen(book: book),
-                    ),
+                onPressed: () async {
+                  await RepositoryLocator.reading.setReadingStatus(
+                    bookId: book.id,
+                    status: 'reading',
                   );
+                  if (context.mounted) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ReaderScreen(book: book),
+                      ),
+                    );
+                  }
                 },
               ),
             ),

@@ -7,6 +7,7 @@ class Book {
   final int totalPages;
   final int currentPage;
   final String coverUrl;
+  final String? epubUrl;
   final String currentChapter;
   final String description;
   final List<String> passages;
@@ -20,12 +21,82 @@ class Book {
     required this.totalPages,
     required this.currentPage,
     required this.coverUrl,
+    this.epubUrl,
     required this.currentChapter,
     required this.description,
     required this.passages,
   });
 
-  double get progress => (currentPage / totalPages).clamp(0.0, 1.0);
+  double get progress => totalPages > 0 ? (currentPage / totalPages).clamp(0.0, 1.0) : 0.0;
+
+  factory Book.fromJson(Map<String, dynamic> json) {
+    return Book(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      author: json['author'] as String? ?? '',
+      genre: (json['genres'] is List && (json['genres'] as List).isNotEmpty)
+          ? (json['genres'] as List).first.toString()
+          : (json['genre'] as String? ?? 'General'),
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
+      totalPages: (json['total_pages'] as num?)?.toInt() ?? 250,
+      currentPage: (json['current_page'] as num?)?.toInt() ?? 0,
+      coverUrl: json['cover_url'] as String? ??
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=600',
+      epubUrl: json['epub_url'] as String?,
+      currentChapter: json['current_chapter'] as String? ?? 'Chapter 1',
+      description: json['description'] as String? ?? '',
+      passages: (json['passages'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id.isNotEmpty) 'id': id,
+      'title': title,
+      'author': author,
+      'genre': genre,
+      'rating': rating,
+      'total_pages': totalPages,
+      'current_page': currentPage,
+      'cover_url': coverUrl,
+      'epub_url': epubUrl,
+      'current_chapter': currentChapter,
+      'description': description,
+      'passages': passages,
+    };
+  }
+
+  Book copyWith({
+    String? title,
+    String? author,
+    String? genre,
+    double? rating,
+    int? totalPages,
+    int? currentPage,
+    String? coverUrl,
+    String? epubUrl,
+    String? currentChapter,
+    String? description,
+    List<String>? passages,
+  }) {
+    return Book(
+      id: id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      genre: genre ?? this.genre,
+      rating: rating ?? this.rating,
+      totalPages: totalPages ?? this.totalPages,
+      currentPage: currentPage ?? this.currentPage,
+      coverUrl: coverUrl ?? this.coverUrl,
+      epubUrl: epubUrl ?? this.epubUrl,
+      currentChapter: currentChapter ?? this.currentChapter,
+      description: description ?? this.description,
+      passages: passages ?? this.passages,
+    );
+  }
 }
 
 class SavedQuote {
@@ -127,4 +198,3 @@ class MockBooks {
     ),
   ];
 }
-

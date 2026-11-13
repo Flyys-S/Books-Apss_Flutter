@@ -136,5 +136,25 @@ flowchart LR
 - [x] **Database Schema**: [20261105000000_auth_and_profiles.sql](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/supabase/migrations/20261105000000_auth_and_profiles.sql) with auto-profile creation trigger and RLS policies.
 - [x] **Profile Screen Integration**: dynamic user data display and sign-out action in [profile_screen.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/screens/profile_screen.dart).
 
-### Phase 3: Books Catalog & EPUB Parsing (Next)
+### Architecture Scope
+- **Reader Mobile App (This Repository)**: Purely consumer-facing (reading books, lyrics-style playback, highlights/marginalia, personal library shelf, reading streaks). Read-only catalog access with private write access for user reading telemetry.
+- **Admin Portal (Separate Web App)**: Dedicated portal for uploading EPUB files, configuring book metadata, and managing the public catalog.
+
+```mermaid
+flowchart TD
+    AdminWeb["Admin Web Portal (Uploads EPUBs & Catalog)"] -->|Writes| SupabaseBooks["Supabase: books table & storage"]
+    SupabaseBooks -->|Read-Only| ReaderApp["Folio Reader App (Flutter)"]
+    ReaderApp <-->|Read/Write Personal Telemetry| SupabaseUser["Supabase: user_books, highlights, profiles"]
+```
+
+### Phase 3: Repository Pattern & Database Architecture (Completed)
+- [x] **Data Models**: [book.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/models/book.dart), [reading_progress.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/models/reading_progress.dart), [highlight.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/models/highlight.dart), [user_profile.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/models/user_profile.dart).
+- [x] **Repository Layer**:
+  - `BookRepository` ([MockBookRepository] & [SupabaseBookRepository])
+  - `ReadingRepository` ([MockReadingRepository] & [SupabaseReadingRepository])
+  - `HighlightRepository` ([MockHighlightRepository] & [SupabaseHighlightRepository])
+  - `ProfileRepository` ([MockProfileRepository] & [SupabaseProfileRepository])
+- [x] **Repository Locator**: [repository_locator.dart](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/books_app_flutter/lib/repositories/repository_locator.dart) with instant `useSupabase` toggle.
+- [x] **Screen Decoupling**: All user views ([HomeScreen], [ExploreScreen], [BookDetailScreen], [ReaderScreen], [ProfileScreen], [MainShell]) now interact exclusively through abstract repository interfaces.
+- [x] **Consumer SQL Migration**: [20261113000000_user_app_schema.sql](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/supabase/migrations/20261113000000_user_app_schema.sql) defining tables and RLS policies for books, user_books, and highlights.
 

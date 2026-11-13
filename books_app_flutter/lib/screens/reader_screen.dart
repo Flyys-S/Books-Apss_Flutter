@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/book.dart';
+import '../models/highlight.dart';
+import '../repositories/repository_locator.dart';
+import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
 
 class ReaderScreen extends StatefulWidget {
@@ -43,20 +45,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Future<void> _savePosition(int index) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('active_passage_${widget.book.id}', index);
+
+    final estimatedPage = widget.book.totalPages > 0
+        ? ((index + 1) / widget.book.passages.length * widget.book.totalPages).round()
+        : index + 1;
+
+    await RepositoryLocator.reading.updateProgress(
+      bookId: widget.book.id,
+      currentPage: estimatedPage,
+      totalPages: widget.book.totalPages,
+      currentChapter: widget.book.currentChapter,
+    );
   }
 
   Future<void> _saveQuote(String text) async {
-    final prefs = await SharedPreferences.getInstance();
-    final rawQuotes = prefs.getStringList('saved_quotes') ?? [];
-    final quoteData = {
-      'book': widget.book.title,
-      'author': widget.book.author,
-      'text': text,
-      'page': widget.book.currentPage,
-      'date': DateTime.now().toIso8601String(),
-    };
-    rawQuotes.add(jsonEncode(quoteData));
-    await prefs.setStringList('saved_quotes', rawQuotes);
+    final highlight = Highlight(
+      id: 'hl_${DateTime.now().millisecondsSinceEpoch}',
+      userId: SupabaseService.currentUser?.id ?? 'guest_user',
+      bookId: widget.book.id,
+      bookTitle: widget.book.title,
+      author: widget.book.author,
+      selectedText: text,
+      pageNumber: widget.book.currentPage,
+      createdAt: DateTime.now(),
+    );
+
+    await RepositoryLocator.highlights.saveHighlight(highlight);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

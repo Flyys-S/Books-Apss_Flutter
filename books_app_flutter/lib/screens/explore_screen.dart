@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
+import '../repositories/repository_locator.dart';
 import '../theme/app_theme.dart';
 import 'book_detail_screen.dart';
 
@@ -15,6 +16,8 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   String _selectedGenre = 'All';
   final TextEditingController _searchController = TextEditingController();
+  List<Book> _books = [];
+  bool _isLoading = true;
 
   final List<String> _genres = [
     'All',
@@ -26,6 +29,30 @@ class _ExploreScreenState extends State<ExploreScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _performSearch();
+  }
+
+  Future<void> _performSearch() async {
+    setState(() => _isLoading = true);
+    try {
+      final results = await RepositoryLocator.books.searchBooks(
+        query: _searchController.text,
+        genre: _selectedGenre,
+      );
+      if (mounted) {
+        setState(() {
+          _books = results;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -33,15 +60,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allBooks = [MockBooks.primaryBook, ...MockBooks.curatedList];
-    final filtered = allBooks.where((b) {
-      final matchesGenre = _selectedGenre == 'All' || b.genre == _selectedGenre;
-      final matchesSearch = _searchController.text.isEmpty ||
-          b.title.toLowerCase().contains(_searchController.text.toLowerCase()) ||
-          b.author.toLowerCase().contains(_searchController.text.toLowerCase());
-      return matchesGenre && matchesSearch;
-    }).toList();
-
     return Scaffold(
       backgroundColor: FolioTheme.surface,
       appBar: AppBar(
@@ -57,11 +75,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: TextField(
               controller: _searchController,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _performSearch(),
               decoration: InputDecoration(
                 filled: true,
                 fillColor: FolioTheme.surfaceContainer,
-                hintText: 'Search title, author, or passage...',
+                hintText: 'Search title, author, or genre...',
                 hintStyle: const TextStyle(fontSize: 13, color: FolioTheme.onSurfaceVariant),
                 prefixIcon: const Icon(Icons.search, size: 20, color: FolioTheme.onSurfaceVariant),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -110,6 +128,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     setState(() {
                       _selectedGenre = genre;
                     });
+                    _performSearch();
                   },
                 );
               },
@@ -119,93 +138,94 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
           // Books List
           Expanded(
-            child: filtered.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No titles found',
-                      style: TextStyle(color: FolioTheme.onSurfaceVariant),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.only(left: 20, right: 20, bottom: 90),
-                    itemCount: filtered.length,
-                    separatorBuilder: (context, index) => const Divider(
-                      color: FolioTheme.borderLinen,
-                      height: 20,
-                    ),
-                    itemBuilder: (context, index) {
-                      final book = filtered[index];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            width: 48,
-                            height: 68,
-                            color: FolioTheme.primaryContainer,
-                            child: Image.network(
-                              book.coverUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Icon(Icons.book, color: Colors.white),
-                            ),
-                          ),
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : _books.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'No titles found',
+                          style: TextStyle(color: FolioTheme.onSurfaceVariant),
                         ),
-                        title: Text(
-                          book.title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: FolioTheme.onSurface,
-                          ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.only(left: 20, right: 20, bottom: 90),
+                        itemCount: _books.length,
+                        separatorBuilder: (context, index) => const Divider(
+                          color: FolioTheme.borderLinen,
+                          height: 20,
                         ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 2),
-                            Text(
-                              book.author,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: FolioTheme.onSurfaceVariant,
+                        itemBuilder: (context, index) {
+                          final book = _books[index];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                width: 48,
+                                height: 68,
+                                color: FolioTheme.primaryContainer,
+                                child: Image.network(
+                                  book.coverUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.book, color: Colors.white),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Row(
+                            title: Text(
+                              book.title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: FolioTheme.onSurface,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.star, size: 14, color: FolioTheme.secondary),
-                                const SizedBox(width: 4),
+                                const SizedBox(height: 2),
                                 Text(
-                                  '${book.rating} • ${book.genre}',
+                                  book.author,
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 13,
                                     color: FolioTheme.onSurfaceVariant,
                                   ),
                                 ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.star, size: 14, color: FolioTheme.secondary),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${book.rating} • ${book.genre}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: FolioTheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
-                          ],
-                        ),
-                        trailing: const Icon(
-                          Icons.arrow_forward_ios,
-                          size: 14,
-                          color: FolioTheme.onSurfaceVariant,
-                        ),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => BookDetailScreen(book: book),
+                            trailing: const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 14,
+                              color: FolioTheme.onSurfaceVariant,
                             ),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => BookDetailScreen(book: book),
+                                ),
+                              );
+                            },
                           );
                         },
-                      );
-                    },
-                  ),
+                      ),
           ),
         ],
       ),
     );
   }
 }
-

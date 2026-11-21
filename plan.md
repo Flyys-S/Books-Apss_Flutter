@@ -138,7 +138,7 @@ flowchart LR
 
 ### Architecture Scope
 - **Reader Mobile App (This Repository)**: Purely consumer-facing (reading books, lyrics-style playback, highlights/marginalia, personal library shelf, reading streaks). Read-only catalog access with private write access for user reading telemetry.
-- **Admin Portal (Separate Web App)**: Dedicated portal for uploading EPUB files, configuring book metadata, and managing the public catalog.
+- **Admin Portal (Separate Web App)**: Dedicated portal for uploading EPUB files, configuring book metadata, and managing the public catalog. Detailed architecture and implementation plan documented in [admin_web_plan.md](file:///c:/Users/rafly/Documents/GitHub/Books-Apss_Flutter/documentation/admin_web_plan.md).
 
 ```mermaid
 flowchart TD

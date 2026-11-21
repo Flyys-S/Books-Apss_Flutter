@@ -5,8 +5,7 @@ import 'profile_repository.dart';
 
 class RepositoryLocator {
   /// Toggle to [true] when Supabase database tables are populated with data.
-  /// Currently set to [false] so the user pages run seamlessly on mock/local data.
-  static bool useSupabase = false;
+  static bool useSupabase = true;
 
   static BookRepository get books =>
       useSupabase ? SupabaseBookRepository() : MockBookRepository();

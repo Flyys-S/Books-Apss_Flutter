@@ -38,6 +38,13 @@ class _MainShellState extends State<MainShell> {
           );
         });
       }
+    } else {
+      final curated = await RepositoryLocator.books.getCuratedBooks();
+      if (curated.isNotEmpty && mounted) {
+        setState(() {
+          _activeBook = curated.first;
+        });
+      }
     }
   }
 

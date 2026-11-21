@@ -200,3 +200,4 @@ class SupabaseReadingRepository implements ReadingRepository {
     }, onConflict: 'user_id,book_id');
   }
 }
+

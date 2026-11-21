@@ -90,3 +90,4 @@ class SupabaseHighlightRepository implements HighlightRepository {
     await SupabaseService.client.from('highlights').delete().eq('id', id);
   }
 }
+

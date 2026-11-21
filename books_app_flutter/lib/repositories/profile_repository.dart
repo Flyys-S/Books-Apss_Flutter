@@ -91,3 +91,4 @@ class SupabaseProfileRepository implements ProfileRepository {
         .eq('id', user.id);
   }
 }
+

@@ -20,3 +20,4 @@ class RepositoryLocator {
   static ProfileRepository get profile =>
       useSupabase ? SupabaseProfileRepository() : MockProfileRepository();
 }
+

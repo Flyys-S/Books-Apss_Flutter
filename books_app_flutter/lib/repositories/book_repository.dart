@@ -77,3 +77,4 @@ class SupabaseBookRepository implements BookRepository {
     return Book.fromJson(res);
   }
 }
+

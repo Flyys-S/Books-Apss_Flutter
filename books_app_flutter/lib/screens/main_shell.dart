@@ -69,7 +69,7 @@ class _MainShellState extends State<MainShell> {
       ExploreScreen(
         onBookSelected: _onBookSelected,
       ),
-      ProfileScreen(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(

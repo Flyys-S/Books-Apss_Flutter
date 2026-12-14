@@ -45,7 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _clearQuote(Highlight highlight) async {
     await RepositoryLocator.highlights.deleteHighlight(highlight.id);
-    _loadData();
+    if (mounted) _loadData();
   }
 
   @override

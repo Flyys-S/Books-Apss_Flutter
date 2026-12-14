@@ -18,7 +18,7 @@ class ReaderScreen extends StatefulWidget {
 
 class _ReaderScreenState extends State<ReaderScreen> {
   final ScrollController _scrollController = ScrollController();
-  int _currentIndex = 2;
+  int _currentIndex = 0;
   bool _isPlaying = false;
   Timer? _autoScrollTimer;
   double _fontSize = 20.0;
@@ -33,10 +33,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Future<void> _loadSavedPosition() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedIndex = prefs.getInt('active_passage_${widget.book.id}') ?? 2;
+    final savedIndex = prefs.getInt('active_passage_${widget.book.id}') ?? 0;
     if (mounted) {
       setState(() {
-        _currentIndex = savedIndex.clamp(0, widget.book.passages.length - 1);
+        if (widget.book.passages.isNotEmpty) {
+          _currentIndex = savedIndex.clamp(0, widget.book.passages.length - 1);
+        } else {
+          _currentIndex = 0;
+        }
       });
       _scrollToActive();
     }
@@ -46,7 +50,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('active_passage_${widget.book.id}', index);
 
-    final estimatedPage = widget.book.totalPages > 0
+    final estimatedPage = (widget.book.totalPages > 0 && widget.book.passages.isNotEmpty)
         ? ((index + 1) / widget.book.passages.length * widget.book.totalPages).round()
         : index + 1;
 
@@ -143,6 +147,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final passages = widget.book.passages;
+    final progressValue = passages.isNotEmpty
+        ? ((_currentIndex + 1) / passages.length).clamp(0.0, 1.0)
+        : 0.0;
 
     return Scaffold(
       backgroundColor: FolioTheme.readerBackground,
@@ -154,27 +161,57 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
             // Reading Progress Line
             LinearProgressIndicator(
-              value: (_currentIndex + 1) / passages.length,
+              value: progressValue,
               minHeight: 2.5,
               backgroundColor: Colors.white.withValues(alpha: 0.12),
               valueColor: const AlwaysStoppedAnimation<Color>(FolioTheme.secondaryContainer),
             ),
 
-            // Spotify Lyrics Stream
+            // Spotify Lyrics Stream or Empty State
             Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-                itemCount: passages.length,
-                itemBuilder: (context, index) {
-                  final isActive = index == _currentIndex;
-                  return _buildPassageTile(passages[index], index, isActive);
-                },
-              ),
+              child: passages.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.menu_book, size: 48, color: Colors.white.withValues(alpha: 0.3)),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Transcribing Passages',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Staff has uploaded this title. Full passage sync is in progress.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.white.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+                      itemCount: passages.length,
+                      itemBuilder: (context, index) {
+                        final isActive = index == _currentIndex;
+                        return _buildPassageTile(passages[index], index, isActive);
+                      },
+                    ),
             ),
 
             // Player Deck Controls
-            _buildPlayerDeck(),
+            if (passages.isNotEmpty) _buildPlayerDeck(),
           ],
         ),
       ),
@@ -241,7 +278,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
               IconButton(
                 icon: const Icon(Icons.bookmark_border, color: Colors.white, size: 22),
-                onPressed: () => _saveQuote(widget.book.passages[_currentIndex]),
+                onPressed: widget.book.passages.isNotEmpty
+                    ? () => _saveQuote(widget.book.passages[_currentIndex])
+                    : null,
               ),
             ],
           ),
@@ -411,7 +450,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
               // Share / Save Quote
               IconButton(
                 icon: const Icon(Icons.ios_share, color: Colors.white, size: 20),
-                onPressed: () => _saveQuote(widget.book.passages[_currentIndex]),
+                onPressed: widget.book.passages.isNotEmpty
+                    ? () => _saveQuote(widget.book.passages[_currentIndex])
+                    : null,
               ),
             ],
           ),

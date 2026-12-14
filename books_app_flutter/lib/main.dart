@@ -24,6 +24,15 @@ class FolioApp extends StatelessWidget {
       home: StreamBuilder<AuthState>(
         stream: SupabaseService.authStateChanges,
         builder: (context, snapshot) {
+          // Still waiting for first auth event
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData &&
+              SupabaseService.client.auth.currentSession == null) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+
           final session = snapshot.hasData
               ? snapshot.data?.session
               : SupabaseService.client.auth.currentSession;

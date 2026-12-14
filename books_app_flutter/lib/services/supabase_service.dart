@@ -17,9 +17,13 @@ class SupabaseService {
   static bool get hasSetPassword {
     final user = currentUser;
     if (user == null) return false;
-    final isEmailProvider = user.appMetadata['provider'] == 'email';
+    final provider = user.appMetadata['provider'];
+    final providers = user.appMetadata['providers'];
+    final isEmailProvider = provider == 'email' ||
+        (providers is List && providers.contains('email'));
     if (isEmailProvider) return true;
-    return user.userMetadata?['has_password'] == true;
+    return user.userMetadata?['has_password'] == true ||
+        user.userMetadata?['skip_password'] == true;
   }
 
   static Future<void> initialize() async {
@@ -50,6 +54,7 @@ class SupabaseService {
       data: {
         'full_name': displayName.trim(),
         'name': displayName.trim(),
+        'has_password': true,
       },
     );
   }
@@ -71,6 +76,14 @@ class SupabaseService {
       UserAttributes(
         password: password,
         data: {'has_password': true},
+      ),
+    );
+  }
+
+  static Future<UserResponse> skipPasswordSetup() async {
+    return await client.auth.updateUser(
+      UserAttributes(
+        data: {'skip_password': true},
       ),
     );
   }

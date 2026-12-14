@@ -313,6 +313,30 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                               ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton(
+                        onPressed: () async {
+                          try {
+                            await SupabaseService.skipPasswordSetup();
+                          } catch (_) {}
+                          if (!context.mounted) return;
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (context) => const MainShell()),
+                            (route) => false,
+                          );
+                        },
+                        child: const Text(
+                          'Skip for now',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: FolioTheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

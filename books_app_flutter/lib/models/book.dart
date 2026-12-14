@@ -29,26 +29,94 @@ class Book {
 
   double get progress => totalPages > 0 ? (currentPage / totalPages).clamp(0.0, 1.0) : 0.0;
 
+  static String _cleanHtml(String raw) {
+    if (raw.isEmpty) return '';
+    return raw
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n\n')
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll('&#8212;', '—')
+        .replaceAll('&mdash;', '—')
+        .replaceAll('&#8211;', '–')
+        .replaceAll('&ndash;', '–')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&rsquo;', "'")
+        .replaceAll('&lsquo;', "'")
+        .replaceAll('&amp;', '&')
+        .replaceAll('&nbsp;', ' ')
+        .trim();
+  }
+
+  static List<String> _extractPassagesFromDescription(String cleanText) {
+    if (cleanText.isEmpty) return const [];
+    // Split by newlines or sentence chunks of 2-3 sentences
+    final paragraphs = cleanText
+        .split(RegExp(r'\n+'))
+        .map((s) => s.trim())
+        .where((s) => s.length > 20)
+        .toList();
+
+    if (paragraphs.isNotEmpty) {
+      return paragraphs;
+    }
+
+    final sentences = cleanText
+        .split(RegExp(r'(?<=[.!?])\s+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    return sentences;
+  }
+
   factory Book.fromJson(Map<String, dynamic> json) {
+    final rawDescription = json['description'] as String? ?? '';
+    final cleanedDescription = _cleanHtml(rawDescription);
+
+    // Extract passages from passages or lyrics_passages
+    List<String> rawPassages = [];
+    if (json['passages'] is List && (json['passages'] as List).isNotEmpty) {
+      rawPassages = (json['passages'] as List).map((e) => e.toString()).toList();
+    } else if (json['lyrics_passages'] is List && (json['lyrics_passages'] as List).isNotEmpty) {
+      rawPassages = (json['lyrics_passages'] as List).map((e) => e.toString()).toList();
+    }
+
+    if (rawPassages.isEmpty) {
+      rawPassages = _extractPassagesFromDescription(cleanedDescription);
+    }
+
+    final rawPages = (json['total_pages'] as num?)?.toInt() ?? 0;
+    final readTimeMin = (json['estimated_read_time_min'] as num?)?.toInt() ?? 60;
+    final totalPages = rawPages > 0 ? rawPages : (readTimeMin > 0 ? readTimeMin * 2 : 250);
+
+    final rawRating = (json['rating'] as num?)?.toDouble() ?? 0.0;
+    final rating = rawRating > 0 ? rawRating : 4.8;
+
+    String genre = 'General';
+    if (json['genres'] is List && (json['genres'] as List).isNotEmpty) {
+      genre = (json['genres'] as List).first.toString();
+    } else if (json['category'] != null && json['category'].toString().trim().isNotEmpty) {
+      genre = json['category'].toString().trim();
+    } else if (json['genre'] != null && json['genre'].toString().trim().isNotEmpty) {
+      genre = json['genre'].toString().trim();
+    }
+
     return Book(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
       author: json['author'] as String? ?? '',
-      genre: (json['genres'] is List && (json['genres'] as List).isNotEmpty)
-          ? (json['genres'] as List).first.toString()
-          : (json['genre'] as String? ?? 'General'),
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
-      totalPages: (json['total_pages'] as num?)?.toInt() ?? 250,
+      genre: genre,
+      rating: rating,
+      totalPages: totalPages,
       currentPage: (json['current_page'] as num?)?.toInt() ?? 0,
-      coverUrl: json['cover_url'] as String? ??
-          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=600',
-      epubUrl: json['epub_url'] as String?,
+      coverUrl: (json['cover_url'] as String? ?? '').trim().isNotEmpty
+          ? json['cover_url'] as String
+          : 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=600',
+      epubUrl: (json['epub_url'] as String?) ?? (json['file_url'] as String?),
       currentChapter: json['current_chapter'] as String? ?? 'Chapter 1',
-      description: json['description'] as String? ?? '',
-      passages: (json['passages'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          const [],
+      description: cleanedDescription.isNotEmpty ? cleanedDescription : rawDescription,
+      passages: rawPassages,
     );
   }
 

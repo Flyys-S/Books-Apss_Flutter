@@ -46,7 +46,7 @@ class SupabaseBookRepository implements BookRepository {
         .from('books')
         .select()
         .order('created_at', ascending: false)
-        .limit(10);
+        .limit(20);
     return (res as List).map((row) => Book.fromJson(row as Map<String, dynamic>)).toList();
   }
 
@@ -55,14 +55,15 @@ class SupabaseBookRepository implements BookRepository {
     var builder = SupabaseService.client.from('books').select();
 
     if (genre != null && genre.isNotEmpty && genre != 'All') {
-      builder = builder.contains('genres', [genre]);
+      builder = builder.or('genres.cs.{"$genre"},category.ilike.%$genre%');
     }
 
     if (query != null && query.trim().isNotEmpty) {
-      builder = builder.ilike('title', '%${query.trim()}%');
+      final q = query.trim();
+      builder = builder.or('title.ilike.%$q%,author.ilike.%$q%');
     }
 
-    final res = await builder;
+    final res = await builder.order('created_at', ascending: false);
     return (res as List).map((row) => Book.fromJson(row as Map<String, dynamic>)).toList();
   }
 
@@ -74,7 +75,34 @@ class SupabaseBookRepository implements BookRepository {
         .eq('id', id)
         .maybeSingle();
     if (res == null) return null;
-    return Book.fromJson(res);
+
+    final book = Book.fromJson(res);
+
+    // If passages are stored in the separate book_passages table from staff web
+    if (book.passages.isEmpty) {
+      try {
+        final passagesRes = await SupabaseService.client
+            .from('book_passages')
+            .select('passage')
+            .eq('book_id', id)
+            .order('position', ascending: true);
+
+        if (passagesRes.isNotEmpty) {
+          final loadedPassages = passagesRes
+              .map((p) => p['passage']?.toString() ?? '')
+              .where((s) => s.isNotEmpty)
+              .toList();
+
+          if (loadedPassages.isNotEmpty) {
+            return book.copyWith(passages: loadedPassages);
+          }
+        }
+      } catch (_) {
+        // Fall back to description-synthesized passages
+      }
+    }
+
+    return book;
   }
 }
 

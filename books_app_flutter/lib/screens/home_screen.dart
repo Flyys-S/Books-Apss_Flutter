@@ -26,6 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Highlight? _recentSnippet;
   UserProfile? _profile;
   bool _isLoading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -50,11 +51,12 @@ class _HomeScreenState extends State<HomeScreen> {
           _isLoading = false;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _curatedBooks = MockBooks.curatedList;
           _isLoading = false;
+          _error = e.toString();
         });
       }
     }
@@ -189,6 +191,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: Image.network(
                                       widget.currentBook.coverUrl,
                                       fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          Container(color: FolioTheme.primaryContainer),
                                     ),
                                   ),
                                   Positioned(

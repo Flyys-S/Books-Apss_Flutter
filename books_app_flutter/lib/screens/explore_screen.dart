@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/book.dart';
 import '../repositories/repository_locator.dart';
@@ -18,6 +19,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<Book> _books = [];
   bool _isLoading = true;
+  Timer? _debounce;
 
   final List<String> _genres = [
     'All',
@@ -52,8 +54,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), _performSearch);
+  }
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -75,7 +83,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: TextField(
               controller: _searchController,
-              onChanged: (_) => _performSearch(),
+              onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: FolioTheme.surfaceContainer,
